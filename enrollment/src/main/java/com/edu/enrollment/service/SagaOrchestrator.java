@@ -106,7 +106,9 @@ public class SagaOrchestrator {
         }
         s.setReserveConfirmed(success);
         if (success) {
-            transition(s, "RESERVING", "debit started");
+            transition(s, "RESERVING", "seat reserved");
+            s.setState("RESERVING");
+            transition(s, "DEBITING", "debit started");
             s.setState("DEBITING");
             String debitCmd = "debit-" + s.getSagaId();
             s.setDebitCommandId(debitCmd);
@@ -130,13 +132,13 @@ public class SagaOrchestrator {
     public void onPaymentResult(String commandId, boolean success, String detail) {
         SagaStateEntity s = sagaRepo.findByDebitCommandId(commandId).orElse(null);
         if (s == null) return;
+
         if ("DEBITING".equals(s.getState())) {
             if (success) {
                 s.setDebitConfirmed(true);
                 transition(s, "CONFIRMED", "payment succeeded");
                 s.setState("CONFIRMED");
                 updateEnrollment(s.getEnrollmentId(), "CONFIRMED");
-                // Outbox: событие EnrollmentConfirmed → quiz-service.
                 Map<String,Object> conf = new LinkedHashMap<>();
                 conf.put("eventId", UUID.randomUUID().toString());
                 conf.put("enrollmentId", s.getEnrollmentId());
@@ -149,7 +151,6 @@ public class SagaOrchestrator {
                 saveOutbox(s.getSagaId(), "confirmed-" + s.getSagaId(),
                         "EnrollmentConfirmed", toJson(conf));
             } else {
-                // Платёж отклонён: возврат не нужен, только release места.
                 s.setDebitConfirmed(false);
                 s.setRefundNeeded(false);
                 transition(s, "COMPENSATING", "payment declined: " + detail);
@@ -157,33 +158,44 @@ public class SagaOrchestrator {
                 String relCmd = "release-" + s.getSagaId();
                 s.setReleaseCommandId(relCmd);
                 Map<String,Object> p = new LinkedHashMap<>();
-                p.put("sagaId", s.getSagaId()); p.put("commandId", relCmd);
+                p.put("sagaId", s.getSagaId());
+                p.put("commandId", relCmd);
                 p.put("commandType", "ReleaseSeatCommand");
                 p.put("originalReserveCommandId", s.getReserveCommandId());
                 saveOutbox(s.getSagaId(), relCmd, "ReleaseSeatCommand", toJson(p));
                 updateEnrollment(s.getEnrollmentId(), "PENDING_PAYMENT");
             }
-        } else if ("COMPENSATING".equals(s.getState()) || "MANUAL_REVIEW".equals(s.getState())) {
-            // Поздний успех оплаты после таймаута — нужен refund, если ещё не отправлен.
-            if (success) {
-                s.setDebitConfirmed(true);
+            touch(s);
+            return;
+        }
+
+        // Поздний успех оплаты: состояние уже COMPENSATING / MANUAL_REVIEW / CANCELLED.
+        if (success && ("COMPENSATING".equals(s.getState())
+                || "MANUAL_REVIEW".equals(s.getState())
+                || "CANCELLED".equals(s.getState()))) {
+            s.setDebitConfirmed(true);
+
+            // Если возврат ещё не подтверждён — нужно либо отправить, либо пометить.
+            if (!Boolean.TRUE.equals(s.getRefundConfirmed())) {
                 s.setRefundNeeded(true);
                 if (s.getRefundCommandId() == null) {
                     String refCmd = "refund-" + s.getSagaId();
                     s.setRefundCommandId(refCmd);
                     Map<String,Object> p = new LinkedHashMap<>();
-                    p.put("sagaId", s.getSagaId()); p.put("commandId", refCmd);
+                    p.put("sagaId", s.getSagaId());
+                    p.put("commandId", refCmd);
                     p.put("commandType", "RefundPaymentCommand");
                     p.put("originalDebitCommandId", s.getDebitCommandId());
                     p.put("attempt", s.getCompensationAttempts() + 1);
                     saveOutbox(s.getSagaId(), refCmd, "RefundPaymentCommand", toJson(p));
-                    log.info("Late payment success handled with refund sagaId={}", s.getSagaId());
                 }
             }
-        }
-        touch(s);
-    }
 
+            log.info("Late payment success: state={} debitConfirmed=true refundConfirmed={}",
+                    s.getState(), s.getRefundConfirmed());
+            touch(s);
+        }
+    }
     /** Таймаут ожидания оплаты (из планировщика). */
     @Transactional
     public void onDebitTimeout(String sagaId) {
@@ -273,8 +285,16 @@ public class SagaOrchestrator {
         enrollmentRepo.findById(enrId).ifPresent(e -> { e.setStatus(status); enrollmentRepo.save(e); });
     }
 
-    private void saveOutbox(String sagaId, String commandId, String type, String payload) {
-        if (outboxRepo.existsByCommandId(commandId)) return;
+        private void saveOutbox(String sagaId, String commandId, String type, String payload) {
+        var existing = outboxRepo.findByCommandId(commandId);
+        if (existing.isPresent()) {
+            OutboxCommandEntity c = existing.get();
+            c.setPayload(payload);
+            c.setStatus("PENDING");
+            c.setSentAt(null);
+            outboxRepo.save(c);
+            return;
+        }
         String rk = switch (type) {
             case "ReserveSeatCommand", "ReleaseSeatCommand" -> RabbitConfig.CATALOG_CMD_RK;
             case "DebitPaymentCommand", "RefundPaymentCommand" -> RabbitConfig.PAYMENT_CMD_RK;

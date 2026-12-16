@@ -9,8 +9,9 @@ import reactor.core.publisher.Mono;
 public interface QuizClient {
     @GetExchange("/offer")
     Mono<QuizOffer> getOffer(@RequestParam("courseId") Long courseId,
-                             @RequestHeader("API-Version") String apiVersion);
-
+                             @RequestHeader("API-Version") String apiVersion,
+                             @RequestHeader("Authorization") String authorization);
+                             
     record QuizOffer(Long courseId, String quizName, Integer questionCount,
                      Integer timeLimitMinutes, Integer passingScore, String description) {}
 }

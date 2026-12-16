@@ -70,53 +70,57 @@ public class EnrollmentController {
         EnrollmentEntity e = enrollmentRepo.findById(id).orElse(null);
         if (e == null) return ResponseEntity.status(404).body(Map.of("code", "ENROLLMENT_NOT_FOUND"));
 
-        // STUDENT может видеть только свою запись; TEACHER/ADMIN — любую.
         if (p.isStudent() && !Objects.equals(e.getUserId(), p.userId()))
             return ResponseEntity.status(403).body(Map.of("code", "FORBIDDEN_NOT_OWNER"));
 
         Map<String, Object> v1 = v1Payload(e);
         if ("1.0".equals(apiVersion)) return ResponseEntity.ok(v1);
 
-        // 2.0: сначала catalog (обязателен), потом quiz (опционален).
+        String authHeader = request.getHeader("Authorization");
+
+        Mono<CatalogClient.CourseOffer> offerMono = catalogClient
+                .getOffer(e.getCourseId(), apiVersion, authHeader)
+                .timeout(Duration.ofMillis(900));
+
+        Mono<QuizClient.QuizOffer> quizMono = quizClient
+                .getOffer(e.getCourseId(), apiVersion, authHeader)
+                .timeout(Duration.ofMillis(900))
+                .onErrorResume(ex -> {
+                    log.warn("Quiz service unavailable for enrollment {}: {}", id, ex.getMessage());
+                    return Mono.empty();
+                });
+
         CatalogClient.CourseOffer offer;
+        Optional<QuizClient.QuizOffer> quizOpt;
         try {
-            offer = catalogClient.getOffer(e.getCourseId(), apiVersion)
-                    .timeout(Duration.ofMillis(500))
-                    .block();
+            reactor.util.function.Tuple2<CatalogClient.CourseOffer, Optional<QuizClient.QuizOffer>> tuple =
+                    Mono.zip(offerMono, quizMono.map(Optional::of).defaultIfEmpty(Optional.empty()))
+                            .block(Duration.ofMillis(950));
+            offer = tuple.getT1();
+            quizOpt = tuple.getT2();
         } catch (Exception ex) {
             log.warn("Catalog unavailable for enrollment {}: {}", id, ex.getMessage());
             return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
                     .body(Map.of("code", "CATALOG_UNAVAILABLE",
                             "message", "Catalog service is unavailable"));
         }
-        if (offer == null) return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
-                .body(Map.of("code", "CATALOG_EMPTY"));
 
         Map<String, Object> v2 = new LinkedHashMap<>(v1);
         v2.put("courseOffer", offer);
 
-        // quiz — необязателен. Если недоступен, ставим quizAvailable=false.
-        boolean quizAvailable = "CONFIRMED".equals(e.getStatus());
-        Map<String, Object> quizData = null;
-        try {
-            quizData = quizClient.getOffer(e.getCourseId(), apiVersion)
-                    .timeout(Duration.ofMillis(400))
-                    .map(q -> {
-                        Map<String, Object> m = new LinkedHashMap<>();
-                        m.put("courseId", q.courseId());
-                        m.put("quizName", q.quizName());
-                        m.put("questionCount", q.questionCount());
-                        m.put("timeLimitMinutes", q.timeLimitMinutes());
-                        m.put("passingScore", q.passingScore());
-                        m.put("description", q.description());
-                        return m;
-                    })
-                    .block();
-        } catch (Exception ex) {
-            log.warn("Quiz service unavailable for enrollment {}: {}", id, ex.getMessage());
-            quizAvailable = false;
-        }
-        v2.put("quizAvailable", quizAvailable && quizData != null);
+        boolean quizAvailable = "CONFIRMED".equals(e.getStatus()) && quizOpt.isPresent();
+        Map<String, Object> quizData = quizOpt.map(q -> {
+            Map<String, Object> m = new LinkedHashMap<>();
+            m.put("courseId", q.courseId());
+            m.put("quizName", q.quizName());
+            m.put("questionCount", q.questionCount());
+            m.put("timeLimitMinutes", q.timeLimitMinutes());
+            m.put("passingScore", q.passingScore());
+            m.put("description", q.description());
+            return m;
+        }).orElse(null);
+
+        v2.put("quizAvailable", quizAvailable);
         v2.put("quizParameters", quizData);
         return ResponseEntity.ok(v2);
     }

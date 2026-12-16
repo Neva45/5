@@ -9,7 +9,8 @@ import reactor.core.publisher.Mono;
 public interface CatalogClient {
     @GetExchange("/{id}/offer")
     Mono<CourseOffer> getOffer(@PathVariable("id") Long id,
-                               @RequestHeader("API-Version") String apiVersion);
+                               @RequestHeader("API-Version") String apiVersion,
+                               @RequestHeader("Authorization") String authorization);
 
     record CourseOffer(Long courseId, String title, java.math.BigDecimal price) {}
 }

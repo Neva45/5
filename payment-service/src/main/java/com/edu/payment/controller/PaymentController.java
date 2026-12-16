@@ -4,7 +4,7 @@ import com.edu.payment.service.PaymentSagaListener;
 import org.springframework.web.bind.annotation.*;
 import java.util.*;
 
-@RestController @RequestMapping("/api")
+@RestController @RequestMapping("/api/payments")
 public class PaymentController {
     private final PaymentTransactionRepository repo;
     private final PaymentSagaListener listener;
