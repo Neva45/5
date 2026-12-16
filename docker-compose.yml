@@ -1,0 +1,101 @@
+services:
+  enrollment-postgres:
+    image: postgres:16-alpine
+    environment: {POSTGRES_DB: enrollment_db, POSTGRES_USER: postgres, POSTGRES_PASSWORD: postgres}
+    ports: ["5434:5432"]
+    healthcheck: {test: ["CMD-SHELL", "pg_isready -U postgres -d enrollment_db"], interval: 3s, timeout: 3s, retries: 15}
+
+  quiz-postgres:
+    image: postgres:16-alpine
+    environment: {POSTGRES_DB: quiz_db, POSTGRES_USER: postgres, POSTGRES_PASSWORD: postgres}
+    ports: ["5435:5432"]
+    healthcheck: {test: ["CMD-SHELL", "pg_isready -U postgres -d quiz_db"], interval: 3s, timeout: 3s, retries: 15}
+
+  catalog-postgres:
+    image: postgres:16-alpine
+    environment: {POSTGRES_DB: catalog_db, POSTGRES_USER: postgres, POSTGRES_PASSWORD: postgres}
+    ports: ["5436:5432"]
+    healthcheck: {test: ["CMD-SHELL", "pg_isready -U postgres -d catalog_db"], interval: 3s, timeout: 3s, retries: 15}
+
+  payment-postgres:
+    image: postgres:16-alpine
+    environment: {POSTGRES_DB: payment_db, POSTGRES_USER: postgres, POSTGRES_PASSWORD: postgres}
+    ports: ["5437:5432"]
+    healthcheck: {test: ["CMD-SHELL", "pg_isready -U postgres -d payment_db"], interval: 3s, timeout: 3s, retries: 15}
+
+  rabbitmq:
+    image: rabbitmq:3.13-management-alpine
+    ports: ["5672:5672", "15672:15672"]
+    healthcheck: {test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"], interval: 5s, timeout: 5s, retries: 15}
+
+  catalog:
+    build: {context: ./catalog, network: host}
+    ports: ["8081:8081"]
+    environment:
+      SERVER_PORT: 8081
+      SPRING_DATASOURCE_URL: jdbc:postgresql://catalog-postgres:5432/catalog_db
+      SPRING_RABBITMQ_HOST: rabbitmq
+      JWT_SECRET: edu-platform-lab5-super-secret-jwt-key-2026-hs256
+    depends_on:
+      catalog-postgres: {condition: service_healthy}
+      rabbitmq: {condition: service_healthy}
+
+  payment-service:
+    build: {context: ./payment-service, network: host}
+    ports: ["8085:8085"]
+    environment:
+      SERVER_PORT: 8085
+      SPRING_DATASOURCE_URL: jdbc:postgresql://payment-postgres:5432/payment_db
+      SPRING_RABBITMQ_HOST: rabbitmq
+      JWT_SECRET: edu-platform-lab5-super-secret-jwt-key-2026-hs256
+    depends_on:
+      payment-postgres: {condition: service_healthy}
+      rabbitmq: {condition: service_healthy}
+
+  quiz-service:
+    build: {context: ./quiz-service, network: host}
+    ports: ["8083:8083"]
+    environment:
+      SERVER_PORT: 8083
+      SPRING_DATASOURCE_URL: jdbc:postgresql://quiz-postgres:5432/quiz_db
+      SPRING_RABBITMQ_HOST: rabbitmq
+      JWT_SECRET: edu-platform-lab5-super-secret-jwt-key-2026-hs256
+    depends_on:
+      quiz-postgres: {condition: service_healthy}
+      rabbitmq: {condition: service_healthy}
+
+  enrollment:
+    build: {context: ./enrollment, network: host}
+    ports: ["8082:8082"]
+    environment:
+      SERVER_PORT: 8082
+      CATALOG_SERVICE_URL: http://catalog:8081
+      QUIZ_SERVICE_URL: http://quiz-service:8083
+      SPRING_DATASOURCE_URL: jdbc:postgresql://enrollment-postgres:5432/enrollment_db
+      SPRING_RABBITMQ_HOST: rabbitmq
+      JWT_SECRET: edu-platform-lab5-super-secret-jwt-key-2026-hs256
+      RELAY_ENABLED: "true"
+      SAGA_DEBIT_TIMEOUT_SECONDS: 3
+      SAGA_MAX_COMPENSATION_ATTEMPTS: 3
+    depends_on:
+      enrollment-postgres: {condition: service_healthy}
+      rabbitmq: {condition: service_healthy}
+      catalog: {condition: service_started}
+      payment-service: {condition: service_started}
+      quiz-service: {condition: service_started}
+
+  api-gateway:
+    build: {context: ./api-gateway, network: host}
+    ports: ["8080:8080"]
+    environment:
+      SERVER_PORT: 8080
+      CATALOG_SERVICE_URL: http://catalog:8081
+      ENROLLMENT_SERVICE_URL: http://enrollment:8082
+      QUIZ_SERVICE_URL: http://quiz-service:8083
+      PAYMENT_SERVICE_URL: http://payment-service:8085
+      JWT_SECRET: edu-platform-lab5-super-secret-jwt-key-2026-hs256
+    depends_on:
+      catalog: {condition: service_started}
+      enrollment: {condition: service_started}
+      quiz-service: {condition: service_started}
+      payment-service: {condition: service_started}

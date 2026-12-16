@@ -1,0 +1,42 @@
+server:
+  port: 8082
+
+spring:
+  application:
+    name: enrollment-service
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5434/enrollment_db}
+    username: ${SPRING_DATASOURCE_USERNAME:postgres}
+    password: ${SPRING_DATASOURCE_PASSWORD:postgres}
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+  rabbitmq:
+    host: ${SPRING_RABBITMQ_HOST:localhost}
+    listener:
+      simple:
+        acknowledge-mode: manual
+        prefetch: 1
+
+jwt:
+  secret: ${JWT_SECRET:edu-platform-lab5-super-secret-jwt-key-2026-hs256}
+  issuer: ${JWT_ISSUER:edu-platform-auth}
+  audience: ${JWT_AUDIENCE:edu-platform-api}
+
+catalog:
+  url: ${CATALOG_SERVICE_URL:http://localhost:8081}
+
+quiz:
+  url: ${QUIZ_SERVICE_URL:http://localhost:8083}
+
+saga:
+  debit-timeout-seconds: ${SAGA_DEBIT_TIMEOUT_SECONDS:3}
+  max-compensation-attempts: ${SAGA_MAX_COMPENSATION_ATTEMPTS:3}
+  relay-enabled: ${RELAY_ENABLED:true}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info

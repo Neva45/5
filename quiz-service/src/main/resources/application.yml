@@ -1,0 +1,16 @@
+server: {port: 8083}
+spring:
+  application: {name: quiz-service}
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5435/quiz_db}
+    username: ${SPRING_DATASOURCE_USERNAME:postgres}
+    password: ${SPRING_DATASOURCE_PASSWORD:postgres}
+  jpa: {hibernate: {ddl-auto: update}, open-in-view: false}
+  rabbitmq:
+    host: ${SPRING_RABBITMQ_HOST:localhost}
+    listener: {simple: {acknowledge-mode: manual, prefetch: 1}}
+jwt:
+  secret: ${JWT_SECRET:edu-platform-lab5-super-secret-jwt-key-2026-hs256}
+  issuer: ${JWT_ISSUER:edu-platform-auth}
+  audience: ${JWT_AUDIENCE:edu-platform-api}
+management: {endpoints: {web: {exposure: {include: health,info}}}}

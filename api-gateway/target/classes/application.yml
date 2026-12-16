@@ -1,0 +1,36 @@
+server:
+  port: ${SERVER_PORT:8080}
+
+spring:
+  application:
+    name: api-gateway
+  cloud:
+    gateway:
+      default-filters:
+        - AddResponseHeader=X-Via-Gateway, true
+      routes:
+        - id: catalog-route
+          uri: ${CATALOG_SERVICE_URL:http://localhost:8081}
+          predicates:
+            - Path=/api/courses/**
+        - id: enrollment-route
+          uri: ${ENROLLMENT_SERVICE_URL:http://localhost:8082}
+          predicates:
+            - Path=/api/enrollments/**,/api/sagas/**
+        - id: quiz-route
+          uri: ${QUIZ_SERVICE_URL:http://localhost:8083}
+          predicates:
+            - Path=/api/quizzes/**
+        - id: payment-route
+          uri: ${PAYMENT_SERVICE_URL:http://localhost:8085}
+          predicates:
+            - Path=/api/payments/**
+
+jwt:
+  secret: ${JWT_SECRET:edu-platform-lab5-super-secret-jwt-key-2026-hs256}
+  issuer: ${JWT_ISSUER:edu-platform-auth}
+  audience: ${JWT_AUDIENCE:edu-platform-api}
+
+management:
+  endpoints: {web: {exposure: {include: health,info,gateway}}}
+  endpoint: {health: {show-details: always}}
