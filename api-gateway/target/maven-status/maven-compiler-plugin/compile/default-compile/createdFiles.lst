@@ -1,0 +1,4 @@
+com\edu\gateway\JwtGatewayFilter.class
+com\edu\gateway\AuthTokenController.class
+com\edu\gateway\AuthTokenController$TokenRequest.class
+com\edu\gateway\GatewayApplication.class

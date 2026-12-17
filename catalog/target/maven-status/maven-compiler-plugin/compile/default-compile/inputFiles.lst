@@ -1,0 +1,13 @@
+C:\Users\Neva_45\Documents\Labs\Backend\5\catalog\src\main\java\com\edu\catalog\service\CatalogSagaListener.java
+C:\Users\Neva_45\Documents\Labs\Backend\5\catalog\src\main\java\com\edu\catalog\domain\CourseEntity.java
+C:\Users\Neva_45\Documents\Labs\Backend\5\catalog\src\main\java\com\edu\catalog\security\JwtService.java
+C:\Users\Neva_45\Documents\Labs\Backend\5\catalog\src\main\java\com\edu\catalog\security\AuthPrincipal.java
+C:\Users\Neva_45\Documents\Labs\Backend\5\catalog\src\main\java\com\edu\catalog\dto\CourseOfferResponse.java
+C:\Users\Neva_45\Documents\Labs\Backend\5\catalog\src\main\java\com\edu\catalog\repository\SeatReservationRepository.java
+C:\Users\Neva_45\Documents\Labs\Backend\5\catalog\src\main\java\com\edu\catalog\CatalogApplication.java
+C:\Users\Neva_45\Documents\Labs\Backend\5\catalog\src\main\java\com\edu\catalog\config\RabbitConfig.java
+C:\Users\Neva_45\Documents\Labs\Backend\5\catalog\src\main\java\com\edu\catalog\security\JwtAuthFilter.java
+C:\Users\Neva_45\Documents\Labs\Backend\5\catalog\src\main\java\com\edu\catalog\controller\CatalogController.java
+C:\Users\Neva_45\Documents\Labs\Backend\5\catalog\src\main\java\com\edu\catalog\service\CatalogSeedService.java
+C:\Users\Neva_45\Documents\Labs\Backend\5\catalog\src\main\java\com\edu\catalog\repository\CourseRepository.java
+C:\Users\Neva_45\Documents\Labs\Backend\5\catalog\src\main\java\com\edu\catalog\domain\SeatReservationEntity.java

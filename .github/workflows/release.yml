@@ -1,0 +1,79 @@
+name: Build, Test and Publish JAR
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+env:
+  JAVA_VERSION: '17'
+  BASE_VERSION: '1.0'
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: quiz-service
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up JDK ${{ env.JAVA_VERSION }}
+        uses: actions/setup-java@v4
+        with:
+          java-version: ${{ env.JAVA_VERSION }}
+          distribution: 'temurin'
+          cache: maven
+
+      - name: Compute release version
+        id: version
+        run: |
+          RELEASE_VERSION="${{ env.BASE_VERSION }}.${{ github.run_number }}"
+          echo "version=$RELEASE_VERSION" >> $GITHUB_OUTPUT
+          echo "Computed version: $RELEASE_VERSION"
+
+      - name: Set Maven project version
+        run: mvn versions:set -DnewVersion=${{ steps.version.outputs.version }} -DgenerateBackupPoms=false
+
+      - name: Build and run tests
+        run: mvn clean package -B --no-transfer-progress
+
+      - name: Generate SHA-256 checksum
+        run: |
+          JAR_FILE=$(find target -name "*.jar" ! -name "original-*" -type f | head -n 1)
+          if [ -z "$JAR_FILE" ]; then echo "JAR file not found!"; exit 1; fi
+          echo "JAR_NAME=$(basename "$JAR_FILE")" >> $GITHUB_ENV
+          sha256sum "$JAR_FILE" | awk '{print $1}' > jar.sha256
+          echo "SHA256=$(cat jar.sha256)" >> $GITHUB_ENV
+
+      - name: Extract Spring Boot version
+        id: sb
+        run: |
+          BOOT_VERSION=$(grep -A2 '<parent>' pom.xml | grep -oP '(?<=<version>)[^<]+' | head -1)
+          echo "boot=$BOOT_VERSION" >> $GITHUB_OUTPUT
+
+      - name: Create release passport
+        run: |
+          cat > release-passport.txt <<EOF
+          release_version: ${{ steps.version.outputs.version }}
+          commit: ${{ github.sha }}
+          run_number: ${{ github.run_number }}
+          jar_name: ${{ env.JAR_NAME }}
+          sha256: ${{ env.SHA256 }}
+          java_version: ${{ env.JAVA_VERSION }}
+          spring_boot_version: ${{ steps.sb.outputs.boot }}
+          supported_api: POST /api/quiz/offer; GET /api/quiz/access
+          schema_requirements: таблицы quiz_access, inbox_messages; уникальный ключ uk_inbox (event_id, handler_id)
+          EOF
+          cat release-passport.txt
+
+      - name: Upload JAR and passport as artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-artifacts-${{ steps.version.outputs.version }}
+          path: |
+            quiz-service/target/*.jar
+            quiz-service/release-passport.txt
+            quiz-service/jar.sha256
+          if-no-files-found: error

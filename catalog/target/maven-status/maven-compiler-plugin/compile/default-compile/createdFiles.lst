@@ -1,0 +1,15 @@
+com\edu\catalog\config\RabbitConfig.class
+com\edu\catalog\repository\SeatReservationRepository.class
+com\edu\catalog\CatalogApplication.class
+com\edu\catalog\security\JwtAuthFilter.class
+com\edu\catalog\service\CatalogSagaListener.class
+com\edu\catalog\domain\SeatReservationEntity.class
+com\edu\catalog\domain\CourseEntity.class
+com\edu\catalog\repository\CourseRepository.class
+com\edu\catalog\service\CatalogSeedService.class
+com\edu\catalog\controller\CatalogController.class
+com\edu\catalog\controller\CatalogController$CreateCourseRequest.class
+com\edu\catalog\controller\CatalogController$UpdateCourseRequest.class
+com\edu\catalog\dto\CourseOfferResponse.class
+com\edu\catalog\security\JwtService.class
+com\edu\catalog\security\AuthPrincipal.class

@@ -1,0 +1,13 @@
+C:\Users\Neva_45\Documents\Labs\Backend\5\quiz-service\src\main\java\com\edu\quiz\domain\QuizAccessEntity.java
+C:\Users\Neva_45\Documents\Labs\Backend\5\quiz-service\src\main\java\com\edu\quiz\dto\QuizOfferResponse.java
+C:\Users\Neva_45\Documents\Labs\Backend\5\quiz-service\src\main\java\com\edu\quiz\security\JwtService.java
+C:\Users\Neva_45\Documents\Labs\Backend\5\quiz-service\src\main\java\com\edu\quiz\service\QuizHandlerService.java
+C:\Users\Neva_45\Documents\Labs\Backend\5\quiz-service\src\main\java\com\edu\quiz\config\RabbitTopologyConfig.java
+C:\Users\Neva_45\Documents\Labs\Backend\5\quiz-service\src\main\java\com\edu\quiz\repository\InboxMessageRepository.java
+C:\Users\Neva_45\Documents\Labs\Backend\5\quiz-service\src\main\java\com\edu\quiz\QuizApplication.java
+C:\Users\Neva_45\Documents\Labs\Backend\5\quiz-service\src\main\java\com\edu\quiz\security\JwtAuthFilter.java
+C:\Users\Neva_45\Documents\Labs\Backend\5\quiz-service\src\main\java\com\edu\quiz\security\AuthPrincipal.java
+C:\Users\Neva_45\Documents\Labs\Backend\5\quiz-service\src\main\java\com\edu\quiz\domain\InboxMessageEntity.java
+C:\Users\Neva_45\Documents\Labs\Backend\5\quiz-service\src\main\java\com\edu\quiz\messaging\EnrollmentConfirmedListener.java
+C:\Users\Neva_45\Documents\Labs\Backend\5\quiz-service\src\main\java\com\edu\quiz\controller\QuizController.java
+C:\Users\Neva_45\Documents\Labs\Backend\5\quiz-service\src\main\java\com\edu\quiz\repository\QuizAccessRepository.java
